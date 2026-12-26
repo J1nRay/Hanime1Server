@@ -1,0 +1,65 @@
+# Hanime1Server Docker Compose
+#
+# 基本用法：
+#   docker compose up -d --build
+#   浏览器访问 http://localhost:8000
+#
+# 需要过盾服务时（上游触发 Cloudflare 验证的云服务器 / 数据中心网络常见）：
+#   CF_BYPASS_URL=http://cf-bypass:8000 docker compose --profile bypass up -d --build
+#
+# 也可以在项目根目录创建 .env 文件集中填写下面的变量（参考 .env.example）。
+
+services:
+  app:
+    build: .
+    image: hanime1server:local
+    container_name: hanime1server
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - ACCESS_PASSWORD=${ACCESS_PASSWORD:-}
+      - BASE_URL=${BASE_URL:-https://hanime1.me}
+      - FETCH_MODE=${FETCH_MODE:-auto}
+      - USE_PROXY=${USE_PROXY:-false}
+      - PROXY_URL=${PROXY_URL:-}
+      - USE_DOWNLOAD_PROXY=${USE_DOWNLOAD_PROXY:-false}
+      - DOWNLOAD_PROXY_URL=${DOWNLOAD_PROXY_URL:-}
+      - CF_BYPASS_URL=${CF_BYPASS_URL:-}
+      - CF_KEEPALIVE_ENABLED=${CF_KEEPALIVE_ENABLED:-true}
+      - CF_KEEPALIVE_INTERVAL=${CF_KEEPALIVE_INTERVAL:-600}
+      - MAX_CONCURRENT_DOWNLOADS=${MAX_CONCURRENT_DOWNLOADS:-3}
+      - DOWNLOAD_SPEED_LIMIT_KB=${DOWNLOAD_SPEED_LIMIT_KB:-0}
+      - SPEED_SCHEDULE_ENABLED=${SPEED_SCHEDULE_ENABLED:-false}
+      - SPEED_SCHEDULE=${SPEED_SCHEDULE:-}
+      - DOWNLOAD_SEGMENTS=${DOWNLOAD_SEGMENTS:-4}
+      - AUTO_GROUP_BY_SERIES=${AUTO_GROUP_BY_SERIES:-true}
+      - DEFAULT_QUALITY=${DEFAULT_QUALITY:-1080p}
+      - WEBHOOK_ENABLED=${WEBHOOK_ENABLED:-false}
+      - WEBHOOK_URL=${WEBHOOK_URL:-}
+      - WEBHOOK_FORMAT=${WEBHOOK_FORMAT:-generic}
+      - WEBHOOK_EVENTS=${WEBHOOK_EVENTS:-completed,failed,all_completed,schedule_failed}
+      - POST_DOWNLOAD_ACTION=${POST_DOWNLOAD_ACTION:-none}
+      - POST_DOWNLOAD_DELAY_SECONDS=${POST_DOWNLOAD_DELAY_SECONDS:-60}
+      - POWER_ACTION_DRY_RUN=${POWER_ACTION_DRY_RUN:-false}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    volumes:
+      # 数据库 / 缓存
+      - ./data/db:/app/backend/data
+      # 下载的视频文件（可改成 NAS 上的媒体目录）
+      - ./data/downloads:/app/backend/downloads
+
+  # 可选：Cloudflare 过盾服务（默认不启动，需配合 --profile bypass）
+  cf-bypass:
+    image: ghcr.io/sarperavci/cloudflarebypassforscraping:latest
+    container_name: hanime1server-cf-bypass
+    restart: unless-stopped
+    profiles: ["bypass"]
+    environment:
+      - WORKERS=1
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
+    shm_size: 1g

@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application' version '8.9.2'
+    id 'com.chaquo.python' version '17.2.0'
+}
+
+def appVersion = new groovy.json.JsonSlurper().parse(file('../../frontend/package.json')).version
+def parts = appVersion.tokenize('.').collect { it.toInteger() }
+
+android {
+    namespace 'io.github.j1nray.hanime'
+    compileSdk 35
+    defaultConfig {
+        minSdk 26
+        targetSdk 35
+        versionCode parts[0] * 1000000 + parts[1] * 1000 + parts[2]
+        versionName appVersion
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+    }
+    sourceSets.main.res.srcDir 'build/staged/icons'
+}
+
+chaquopy {
+    defaultConfig {
+        version = '3.13'
+        if (System.getenv('PYTHON_BUILD')) buildPython(System.getenv('PYTHON_BUILD'))
+        extractPackages('app', 'opencc', 'certifi')
+        pip {
+            options('--extra-index-url', 'https://pypi.flet.dev/', '--timeout', '90')
+            ['fastapi==0.168.5', 'uvicorn==0.58.0', 'websockets==15.0.1',
+                    'httpx==0.28.1', 'pydantic==2.14.3', 'aiosqlite==0.22.1',
+                    'beautifulsoup4==4.14.3', 'lxml==5.3.0', 'python-dotenv==1.2.2',
+                    'opencc-python-reimplemented==0.1.7'].each { install(it) }
+        }
+    }
+    sourceSets.main.srcDir 'build/staged/python'
+}
+
+tasks.register('stageApp', Sync) {
+    into 'build/staged'
+    from('../../backend') { include 'app/**/*.py', 'embedded.py'; into 'python' }
+    from('../../frontend/dist') { into 'python/app/ui' }
+    from('../../frontend/public/icons/icon-192.png') { into 'icons/drawable-nodpi'; rename { 'icon.png' } }
+    doFirst { if (!file('../../frontend/dist/index.html').exists()) throw new GradleException('Build frontend first') }
+}
+tasks.configureEach {
+    if (name == 'preBuild' || name.matches('merge.*PythonSources')) dependsOn 'stageApp'
+}

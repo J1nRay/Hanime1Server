@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="night" x2=".6" y2="1">
+      <stop stop-color="#3b2445"/>
+      <stop offset=".55" stop-color="#20182f"/>
+      <stop offset="1" stop-color="#100f1c"/>
+    </linearGradient>
+    <linearGradient id="rose" x1=".8" y1="0" x2=".25" y2="1">
+      <stop stop-color="#ffba78"/>
+      <stop offset=".47" stop-color="#ff6375"/>
+      <stop offset="1" stop-color="#f52c72"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#night)"/>
+  <g id="mark">
+    <path fill="url(#rose)" fill-rule="evenodd" d="M10 34Q10 23 12 14Q13 10 17 12L26 18Q32 16.7 38 18L47 12Q51 10 52 14Q54 23 54 34C54 46 45 53 32 53S10 46 10 34Z
+      M26 26.5A2.1 2.1 0 0 1 29.15 24.68L42.15 32.18A2.1 2.1 0 0 1 42.15 35.82L29.15 43.32A2.1 2.1 0 0 1 26 41.5Z"/>
+    <path fill="#99173d" opacity=".55" d="M14 23L15.1 16.9Q15.3 15.8 16.4 16.5L21 19.5Q17.4 20.5 14 23ZM50 23L48.9 16.9Q48.7 15.8 47.6 16.5L43 19.5Q46.6 20.5 50 23Z"/>
+  </g>
+</svg>
