@@ -1,11 +1,16 @@
 # Hanime1Server
 
-> 自托管的视频浏览与下载面板：FastAPI + Vue 3 全栈实现，单端口部署。  
-> 参考开源项目 [heisenyu/hanime-server](https://github.com/heisenyu/hanime-server) 的设计思路，按自己的架构重新实现并补齐了收藏、稍后观看、观看历史、新番速览、离线演示等能力。
+自托管的视频浏览、播放与下载应用。Windows 和 Android 安装包均内置本地服务，也支持用 Python 或 Docker 部署。
+
+[下载最新正式版](https://github.com/J1nRay/Hanime1Server/releases/latest) · [安装说明](#下载与安装) · [网络代理](#网络代理) · [界面预览](#界面预览) · [更新记录](CHANGELOG.md) · [构建安装包](docs/releasing.md)
+
+> [!IMPORTANT]
+> **网络要求**　如果当前网络无法直连上游站点，需要科学上网，或在 **系统设置 → 网络代理** 中开启「抓取与播放代理」，填写可用的代理地址并点击「保存并生效」。
+> 下载使用独立的代理设置。首页加载失败、搜索超时或出现 HTTP 502 时，请先查看[代理配置图解](#网络代理)。
+
+![Hanime1Server v1.0.0 首页，展示今日精选、继续观看和固定栏目（演示数据）](docs/screenshots/v1.0.0/home-dark.png)
 
 ## 下载与安装
-
-[下载最新正式版](https://github.com/J1nRay/Hanime1Server/releases/latest) · [更新记录](CHANGELOG.md) · [从源码构建安装包](docs/releasing.md)
 
 | 平台 | 安装方法 | 运行数据 |
 | --- | --- | --- |
@@ -13,7 +18,7 @@
 | Android 8.0+，ARM64 或 x86_64 | 下载并安装 `android.apk` 结尾的文件，使用较新的 Android System WebView。 | 应用私有目录，卸载会删除应用内资料和下载 |
 | 自托管 | 见下方快速开始，支持 Python 或 Docker。 | 由部署目录与环境变量决定 |
 
-两个安装包均包含前端和本地服务，可独立启动。浏览和播放仍需设备能访问上游站点。安装版与原源码版分别管理数据库，已有用户可先在「系统设置 → 备份与迁移」导出资料库，安装后再导入。JSON 备份不含下载队列和视频文件，迁移完成前请保留原目录。
+安装版与原源码版分别管理数据库，已有用户可先在「系统设置 → 备份与迁移」导出资料库，安装后再导入。JSON 备份不含下载队列和视频文件，迁移完成前请保留原目录。
 
 **检查更新**　打开「系统设置 → 安装与更新」。默认在应用位于前台时向 GitHub 查询最新正式版，同一设备的同一浏览器存储空间每 24 小时最多自动请求一次。关闭立即生效，可随时手动检查。检查不发送收藏、观看记录或下载清单。新版本通过横幅提示，点击后手动下载安装，关闭提示只略过该版本。
 
@@ -21,21 +26,76 @@
 
 **运行边界**　桌面版默认仅监听 `127.0.0.1:17801`。需用局域网遥控时，在上述 Windows 数据目录下的 `.env` 设置 `HOST=0.0.0.0` 和独立的 `ACCESS_PASSWORD`，重启桌面应用，只向可信内网开放端口。Android 固定使用 `127.0.0.1:17802`，不支持桌面文件管理器及电源操作。退出桌面应用或安卓后台进程被系统回收后，内置服务会停止。需持续运行下载和定时任务时建议自托管。
 
-![首页（暗色）](docs/screenshots/home-dark.png)
+## 界面预览
 
-<p align="center">
-  <img src="docs/screenshots/home-light.png" width="49%" alt="首页（亮色）" />
-  <img src="docs/screenshots/mobile-home.png" width="30%" alt="移动端首页" />
-</p>
+以下是 **v1.0.0** 前端的浏览器实拍。作品、风景封面、观看记录与下载任务均为演示数据。点击截图可查看原图。
+
+| 新番速览 · 按年月和类型分页 | 栏目搜索 · 勾选多部作品批量下载 |
+| --- | --- |
+| ![新番速览的封面轮播、月份选择和分页](docs/screenshots/v1.0.0/releases.png) | ![里番栏目内搜索和批量下载浮栏](docs/screenshots/v1.0.0/channel.png) |
+
+| 首页 · 亮色主题 | 全站搜索 · 高级筛选 |
+| --- | --- |
+| ![亮色首页和继续观看](docs/screenshots/v1.0.0/home-light.png) | ![按类型、年月和标签筛选](docs/screenshots/v1.0.0/search.png) |
+
+### 移动端布局
+
+以下为 412 像素宽的浏览器视图，展示小屏布局。
+
+| 首页 | 新番速览 | 安装与更新 |
+| --- | --- | --- |
+| ![窄屏首页](docs/screenshots/v1.0.0/mobile-home.png) | ![窄屏月份和类型筛选](docs/screenshots/v1.0.0/mobile-releases.png) | ![窄屏自动更新检测开关](docs/screenshots/v1.0.0/mobile-updates.png) |
+
+<details>
+<summary>播放与收藏 · 稍后观看、观看历史、连播队列和字幕</summary>
+
+| 稍后观看 · 连续播放 | 观看历史 · 从上次位置继续 |
+| --- | --- |
+| ![稍后观看队列](docs/screenshots/v1.0.0/later.png) | ![观看进度与批量管理](docs/screenshots/v1.0.0/history.png) |
+
+| 播放详情 · 队列切集 | 播放器 · 连播模式 |
+| --- | --- |
+| ![播放器下方的播放队列](docs/screenshots/v1.0.0/player.png) | ![按 U 打开的连播与队列面板](docs/screenshots/v1.0.0/playback.png) |
+
+按 `S` 打开字幕面板，可加载本地字幕、调整字号和预览样式。
+
+![播放器的字幕与样式面板](docs/screenshots/v1.0.0/subtitle.png)
+
+</details>
+
+<details>
+<summary>下载与设置 · 本地播放、目录选择、栏目排序和更新检测</summary>
+
+| 下载管理 · 进度与本地播放 | 下载设置 · 选择文件夹 |
+| --- | --- |
+| ![下载进度、播放与打开所在目录](docs/screenshots/v1.0.0/downloads.png) | ![下载目录、限速和并发设置](docs/screenshots/v1.0.0/download-settings.png) |
+
+| 顶栏栏目 · 调整顺序 | 安装与更新 · 每日检查 |
+| --- | --- |
+| ![拖动或使用箭头为栏目排序](docs/screenshots/v1.0.0/channels.png) | ![查看当前版本和手动检查更新](docs/screenshots/v1.0.0/updates.png) |
+
+</details>
+
+<details>
+<summary>其他界面语言 · English / 繁體中文</summary>
+
+| English · MMD | 繁體中文 · 新番速覽 |
+| --- | --- |
+| ![MMD channel in English](docs/screenshots/v1.0.0/channel-en.png) | ![繁體中文新番速覽](docs/screenshots/v1.0.0/releases-tw.png) |
+
+</details>
 
 ## ✨ 功能特性
 
 - **[手机扫码遥控](#手机扫码遥控)**　桌面显示一次性二维码，手机控制当前网页播放器，双向同步进度、播放状态、音量、静音、倍速和上下集。
 - **栏目搜索**　顶栏始终搜索全站，栏目内的搜索框保留栏目和筛选条件。排序和时长可直接切换，默认折叠的「高级筛选」可查找标签、组合多项条件。清空条件保留当前栏目。筛选状态随链接保存。热门标签使用原站表单值查询，旧链接里的简体标签会自动匹配唯一对应的原站值。
-- **自定义顶栏**　首次使用默认依次显示里番、泡面番、MMD、AI生成、新番、新番预告。已有自定义配置会保留，可在「设置 → 顶栏栏目」拖动、用箭头调整顺序或恢复默认。点首页栏目标题旁的图钉即可固定或取消，包含泡面番、Motion Anime 等实际返回的分区，以及排行榜和继续观看。空间不足时打开四方格菜单查看，偏好保存在本机浏览器。
+- **自定义顶栏**　首次使用默认依次显示里番、泡面番、MMD、AI生成、新番、新番预告。已有自定义配置会保留，可在「系统设置 → 顶栏栏目」拖动、用箭头调整顺序或恢复默认。点首页栏目标题旁的图钉即可固定或取消，包含泡面番、Motion Anime 等实际返回的分区，以及排行榜和继续观看。空间不足时打开四方格菜单查看，偏好保存在本机浏览器。
 - **设置导航**　桌面端可直接选择分类，或搜「限速」「代理」「Webhook」等词后按回车。窄屏使用顶部分类选择器。切换分类保留草稿，分类旁标出未保存项数。可用 Ctrl+S 或 ⌘S 保存。「保存并生效」和「还原修改」作用于全部待保存配置。
 - **稍后观看连播**　从搜索结果点书签加入队列，再点一次移除，可勾选「隐藏已看完」过滤当前页。在「我的收藏库 → 稍后观看」点「连续播放稍后观看」，按最近加入优先的顺序播放。启用「跳过已看完」时从首个未看完的条目开始，全部看完则从第一部重播。可在详情页调整连播模式，播放结束不会移除条目。
 - **批量管理**　在详情页的「字幕与样式」里多选并移除本次加载的字幕，原始文件保留。进入「片头片尾跳过 → 管理本机规则」可勾选并确认删除多条规则。规则保存在当前浏览器，删除本片规则后可继承系列规则。
+
+<details>
+<summary>查看全部模块和功能说明</summary>
 
 | 模块 | 说明 |
 | --- | --- |
@@ -60,139 +120,11 @@
 | 🎨 界面 | 暗色 / 亮色双主题（`localStorage` 持久化，支持 `?theme=light` 临时指定）、响应式布局 + 移动端底部标签栏、骨架屏、全局 Toast |
 | 🛡️ 稳健性 | 上游抓取失败自动重试与清晰提示；播放失败自动降级清晰度；下载断线自动重试续传；图片代理 + 磁盘缓存 + 直连回退；媒体代理域名白名单防 SSRF；简繁自动转换；SQLite 旧库启动自动迁移 |
 
-## 📷 界面预览
-
-> 以下截图使用内置的模拟上游（`backend/tools/mock_upstream.py`）生成的演示数据拍摄。
-
-| 搜索与高级筛选 | 搜索发现（最近搜索 / 热门标签） |
-| --- | --- |
-| ![搜索](docs/screenshots/search.png) | ![搜索发现](docs/screenshots/search-discovery.png) |
-
-| 视频详情（加入播放列表） | 播完自动连播（系列 / 播放列表上下文） |
-| --- | --- |
-| ![详情](docs/screenshots/video.png) | ![连播](docs/screenshots/video-upnext.png) |
-
-| 播放列表合集（收藏库） | 播放列表详情（排序 / 连播 / 整单下载） |
-| --- | --- |
-| ![播放列表合集](docs/screenshots/playlists.png) | ![播放列表详情](docs/screenshots/playlist.png) |
-
-| 下载队列（拖动排序 / 限速时段） | 观看历史（搜索 / 筛选 / 批量删除） |
-| --- | --- |
-| ![下载](docs/screenshots/downloads.png) | ![历史](docs/screenshots/library-history.png) |
-
-| 系统设置（限速时段 / 通知与收尾 / 语言） | 访问保护登录页 |
-| --- | --- |
-| ![设置](docs/screenshots/settings.png) | ![登录页](docs/screenshots/login.png) |
-
-| 全部完成 · 自动关机倒计时横幅 | English 倒计时横幅 |
-| --- | --- |
-| ![倒计时横幅](docs/screenshots/power-banner.png) | ![English 倒计时横幅](docs/screenshots/en-power-banner.png) |
-
-| 首页（亮色） | 新番速览 |
-| --- | --- |
-| ![首页亮色](docs/screenshots/home-light.png) | ![新番](docs/screenshots/releases.png) |
-
-| 备份与迁移（导入预览） | 导入完成（统计与记录刷新） |
-| --- | --- |
-| ![备份与迁移](docs/screenshots/backup.png) | ![导入完成](docs/screenshots/backup-result.png) |
-
-| 备份与迁移（English） | 備份與遷移（繁體中文） |
-| --- | --- |
-| ![备份英文](docs/screenshots/backup-en.png) | ![备份繁体](docs/screenshots/backup-zh-tw.png) |
-
-| 数据体检（发现问题） | 一键清理后恢复健康 |
-| --- | --- |
-| ![数据体检](docs/screenshots/health-check.png) | ![清理完成](docs/screenshots/health-clean.png) |
-
-| 数据体检（English） | 資料健檢（繁體中文） |
-| --- | --- |
-| ![数据体检英文](docs/screenshots/health-en.png) | ![数据体检繁体](docs/screenshots/health-tw.png) |
-
-| 定时计划任务（新建计划表单） | 定时计划任务（任务列表、本地备份归档与执行历史） |
-| --- | --- |
-| ![新建计划](docs/screenshots/schedule-form.png) | ![定时计划任务](docs/screenshots/schedule.png) |
-
-| 执行历史与失败告警（中文） | Run history & failure alerts（English） |
-| --- | --- |
-| ![执行历史](docs/screenshots/schedule-history.png) | ![Run history](docs/screenshots/schedule-history-en.png) |
-
-| Scheduled tasks（English） | 定時排程任務（繁體中文） |
-| --- | --- |
-| ![English schedule](docs/screenshots/schedule-en.png) | ![Traditional schedule](docs/screenshots/schedule-zh-tw.png) |
-
-**播放器进阶（字幕、跳过与快捷键）**
-
-| 字幕上屏效果（样式可调） | 字幕加载与样式面板 |
-| --- | --- |
-| ![字幕上屏](docs/screenshots/player-subtitle.png) | ![字幕面板](docs/screenshots/player-subtitle-panel.png) |
-
-| 片头 / 片尾跳过设置 | 键盘快捷键说明（按 `?` 打开） |
-| --- | --- |
-| ![跳过设置](docs/screenshots/player-skip-rules.png) | ![快捷键说明](docs/screenshots/player-shortcuts.png) |
-
-| Subtitles & style（English） | 字幕與樣式（繁體中文） |
-| --- | --- |
-| ![English 字幕面板](docs/screenshots/player-subtitle-en.png) | ![繁體字幕面板](docs/screenshots/player-subtitle-tw.png) |
-
-| 移动端字幕面板（播放器下方停靠） | 移动端片头片尾跳过 |
-| --- | --- |
-| ![移动端字幕](docs/screenshots/mobile-player-subtitle.png) | ![移动端跳过](docs/screenshots/mobile-player-skip.png) |
-
-**连播与播放队列进阶（切集、循环、随机、跳过已看完）**
-
-| 合集观看进度与「继续播放（第 3 部）」 | 播放器内连播与队列面板（按 `U` 打开） |
-| --- | --- |
-| ![合集进度与续播](docs/screenshots/playlist-progress-resume.png) | ![播放器连播与队列面板](docs/screenshots/player-autoplay-queue-panel.png) |
-
-| 自动跳过已看完（提示略过数量与倒计时） | 详情页播放队列横滑条与左右切集按钮 |
-| --- | --- |
-| ![自动跳过已看完](docs/screenshots/player-autoplay-skip-watched.png) | ![详情页队列](docs/screenshots/video-playlist-queue.png) |
-
-| 关闭自动连播时的静态待播卡 | 系列作品每集进度条与播放器切集按钮 |
-| --- | --- |
-| ![关闭自动连播](docs/screenshots/player-autoplay-off-card.png) | ![系列进度与切集](docs/screenshots/player-series-progress.png) |
-
-| Autoplay & queue（English） | 連播與播放佇列（繁體中文） |
-| --- | --- |
-| ![English 连播面板](docs/screenshots/player-autoplay-en.png) | ![繁體连播面板](docs/screenshots/player-autoplay-tw.png) |
-
-| 移动端连播与队列面板（播放器下方停靠） | 快捷键说明（含 `N` / `P` / `U`） |
-| --- | --- |
-| ![移动端连播面板](docs/screenshots/mobile-autoplay-panel.png) | ![快捷键说明](docs/screenshots/player-shortcuts.png) |
-
-**外部播放器调用（PotPlayer / VLC / MPV）**
-
-| 外部播放面板（清晰度 / 起播位置 / 命令行 / .m3u） | Play in external player（English） |
-| --- | --- |
-| ![外部播放器面板](docs/screenshots/external-player-menu.png) | ![English 外部播放面板](docs/screenshots/external-player-en.png) |
-
-| 本地已下载文件的外放（带签名地址） | 移动端外部播放器面板 |
-| --- | --- |
-| ![本地文件外部播放](docs/screenshots/external-player-local.png) | ![移动端外部播放](docs/screenshots/mobile-external-player.png) |
-
-**多语言界面（English / 繁體中文）**
-
-| English 首页 | English 设置 |
-| --- | --- |
-| ![English 首页](docs/screenshots/en-home.png) | ![English 设置](docs/screenshots/en-settings.png) |
-
-| English 视频详情 | English 下载管理 |
-| --- | --- |
-| ![English 详情](docs/screenshots/en-video.png) | ![English 下载](docs/screenshots/en-downloads.png) |
-
-| 繁體中文 首頁 | 繁體中文 系統設定 |
-| --- | --- |
-| ![繁體中文 首頁](docs/screenshots/zh-tw-home.png) | ![繁體中文 設定](docs/screenshots/zh-tw-settings.png) |
-
-| 移动端下载管理 | 移动端观看历史 | 移动端备份与导入 |
-| --- | --- | --- |
-| ![移动端下载](docs/screenshots/mobile-downloads.png) | ![移动端历史](docs/screenshots/mobile-history.png) | ![移动端备份](docs/screenshots/mobile-backup.png) |
-
-| 移动端 - 数据体检与清理 | 移动端 - 定时计划任务 |
-| --- | --- |
-| ![移动端数据体检](docs/screenshots/mobile-health.png) | ![移动端计划任务](docs/screenshots/mobile-schedule.png) |
+</details>
 
 ## 🛠️ 技术架构
+
+项目参考了 [heisenyu/hanime-server](https://github.com/heisenyu/hanime-server) 的设计思路，使用 FastAPI 与 Vue 3 实现。
 
 ```
 backend/  Python 3.10+ · FastAPI · SQLite(aiosqlite) · httpx · BeautifulSoup/lxml · OpenCC
@@ -247,7 +179,7 @@ Hanime1Server/
 │   │   └── utils/           # 格式化、站内查询串转换、搜索历史、字幕解析 subtitle、跳过规则 playbackRules
 ├── packaging/               # Windows 桌面端、Android 应用和签名脚本
 ├── scripts/                 # start / dev 脚本（Windows PowerShell 与 bash）
-├── docs/screenshots/
+├── docs/screenshots/v1.0.0/ # 当前版本界面预览
 ├── Dockerfile / docker-compose.yml
 └── .env.example
 ```
@@ -344,13 +276,30 @@ CF_BYPASS_URL=http://cf-bypass:8000 docker compose --profile bypass up -d --buil
 | `DATA_DIR` / `DOWNLOAD_DIR` | `backend/data` / 系统下载目录下的 `Hanime1Server` | 数据与下载目录 |
 | `MEDIA_ALLOWED_HOSTS` | `hembed.com,hanime1.me` | 媒体代理与图片代理允许的域名后缀（逗号分隔） |
 
+### 网络代理
+
+运行服务的设备需要能访问上游站点。如果无法直连，请先在该设备上科学上网，或按下列步骤为应用配置代理。安装包自带本地服务，不含代理服务。
+
+1. 打开右上角的 **系统设置 → 网络代理**，开启 **抓取与播放代理**。它负责首页、搜索和视频播放转发。
+2. 在「代理地址」中填写代理软件提供的地址，例如 `http://127.0.0.1:7890`。仅当代理运行在同一设备且 HTTP 端口为 7890 时才使用这个示例。
+3. 点击 **测试代理连通性**。测试通过后点击 **保存并生效**，再到「系统设置 → 上游访问」点击 **测试上游连通性**。
+4. 如果能浏览或播放但下载失败，按需开启 **下载使用独立代理**，填写「下载代理地址」并保存。下载不会自动沿用上面的抓取代理，修改对新建或恢复的任务生效。
+
+| 运行方式 | 代理地址如何填写 |
+| --- | --- |
+| Windows 安装版 | 使用电脑上代理软件的 HTTP 地址和实际端口。 |
+| Android 安装版 | `127.0.0.1` 指手机本身。使用电脑代理时，手机与电脑需在同一可信局域网内，代理需允许局域网访问。填写电脑的局域网 IP 和代理端口。 |
+| 浏览器连接自托管服务 | 从服务器或容器所在网络判断代理是否可达。容器中的 `127.0.0.1` 指该容器自身。 |
+
+![系统设置中的抓取与播放代理、下载独立代理、连通性测试和保存按钮](docs/screenshots/v1.0.0/proxy.png)
+
 ### 上游访问说明（重要）
 
 本项目需要访问目标站点获取页面；不同网络环境下的可用方式：
 
 1. **直连**：本机能直接打开目标站点时零配置可用。若偶发被 Cloudflare 验证页拦截，安装 `curl_cffi` 后会自动尝试浏览器 TLS 指纹回退。
-2. **本地代理**：在设置页开启「抓取与播放代理」并填写 HTTP/SOCKS5 代理地址，点击「测试代理连通性」验证。
-3. **CF Bypass 过盾服务**：在设置页把抓取模式设为 `CF Bypass 服务`（或 `auto` 并填写地址），地址形如 `http://127.0.0.1:8000` 或 Docker 内的 `http://cf-bypass:8000`。配合 [`sarperavci/cloudflarebypassforscraping`](https://github.com/sarperavci/CloudflareBypassForScraping) 使用。首页「测试上游连通性」按钮会告诉你当前实际生效的模式与结果。
+2. **本地代理**　参照[网络代理](#网络代理)分别设置抓取与播放、下载的代理地址。
+3. **CF Bypass 过盾服务**：在设置页把抓取模式设为 `CF Bypass 服务`（或 `auto` 并填写地址），地址形如 `http://127.0.0.1:8000` 或 Docker 内的 `http://cf-bypass:8000`。配合 [`sarperavci/cloudflarebypassforscraping`](https://github.com/sarperavci/CloudflareBypassForScraping) 使用。「系统设置 → 上游访问」中的「测试上游连通性」按钮会告诉你当前实际生效的模式与结果。
 
 > 播放代理与下载均由后端发起，因此**只要后端能访问上游即可**，浏览器无需直接连通上游。
 
@@ -460,8 +409,9 @@ cd backend
 
 ## ❓ 常见问题
 
-**Q：首页提示「上游站点不可达 / 被 Cloudflare 拦截」？**  
-在设置页依次尝试：① 填写代理并测试；② 部署 CF Bypass 服务并填写地址，抓取模式选「自动」或「CF Bypass 服务」；③ 点击「测试上游连通性」确认生效模式。
+**Q：首页加载失败、出现 HTTP 502 或提示上游站点不可达？**
+
+先确认运行服务的设备能访问上游。无法直连时，请使用科学上网工具或按[网络代理图解](#网络代理)配置代理。若代理测试通过但仍报错，请在「系统设置 → 上游访问」测试站点连通性。HTTP 502 也可能源于上游服务异常或站点验证。
 
 **Q：如何在外网安全访问？**  
 在 `.env`（或 Docker 环境变量）设置 `ACCESS_PASSWORD=你的密码` 并重启服务。之后打开页面会先进入访问密码登录页，接口、视频流代理、下载文件与 WebSocket 都要求已登录；登录状态以 HttpOnly Cookie 保持 30 天，可在设置页「访问保护」卡片一键退出。修改密码后旧登录自动失效。公网部署建议再套一层 HTTPS 反向代理。
@@ -529,7 +479,7 @@ cd backend
 顶栏右侧（登录页在右上角）的语言下拉，或「设置 → 界面语言」卡片，可在 **简体中文 / 繁體中文 / English** 之间切换，立即生效（包括按钮、提示、确认弹窗与页面标题），偏好保存在本机浏览器。也可以用 `?lang=en` 或 `?lang=zh-TW` 临时指定。英文 / 繁体界面只翻译界面文案，作品标题、简介、标签、评论等上游内容保持原文（繁体模式会将简体内容逐字转为繁体）。
 
 **Q：能把面板装成 App 吗（PWA）？**  
-可以。构建版自带 Web App Manifest 与 Service Worker：桌面 Chrome / Edge 可点地址栏安装图标，或到「设置 → 安装为应用（PWA）」点「安装到本机」；手机浏览器在菜单里选「添加到主屏幕」。离线时仍能打开界面外壳（缓存的 `index.html` 与静态资源），但接口数据、视频流与下载始终直连服务端、不会被缓存。注意：浏览器只在 `localhost` 或 HTTPS 下注册 Service Worker，通过局域网 `http://IP:8000` 访问时不会启用离线外壳，但其余功能不受影响。
+可以。构建版自带 Web App Manifest 与 Service Worker：桌面 Chrome / Edge 可点地址栏安装图标，或到「系统设置 → 安装与更新 → 安装为应用（PWA）」点「安装到本机」；手机浏览器在菜单里选「添加到主屏幕」。离线时仍能打开界面外壳（缓存的 `index.html` 与静态资源），但接口数据、视频流与下载始终直连服务端、不会被缓存。注意：浏览器只在 `localhost` 或 HTTPS 下注册 Service Worker，通过局域网 `http://IP:8000` 访问时不会启用离线外壳，但其余功能不受影响。
 
 **Q：下载的视频保存在哪里？文件名规则？**  
 在首页、搜索、新番和收藏库等页面勾选封面左上角的方框，选择画质并点「批量下载」。同一页的重复作品只创建一次。下载管理页可按标题、系列、文件名或 ID 搜索，搜索时隐藏针对整个队列的批量操作。点击已完成任务的「播放」或封面可播放本地文件，「打开所在目录」可直接定位文件夹。
