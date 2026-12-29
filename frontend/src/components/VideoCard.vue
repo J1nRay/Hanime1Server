@@ -1,21 +1,28 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useDownloadsStore } from '@/stores/downloads'
 import type { VideoItem } from '@/types'
 import { formatViews } from '@/utils/format'
 import AppIcon from './AppIcon.vue'
 import SmartImage from './SmartImage.vue'
 
-withDefaults(defineProps<{ video: VideoItem; showRemove?: boolean; eager?: boolean }>(), {
+const props = withDefaults(defineProps<{ video: VideoItem; showRemove?: boolean; eager?: boolean }>(), {
   showRemove: false,
   eager: false,
 })
 
 defineEmits<{ remove: [] }>()
 const downloads = useDownloadsStore()
+const order = computed(() => downloads.selected.findIndex(item => item.video_id === props.video.video_id) + 1)
+
+function toggleSelection() {
+  if (order.value) downloads.selected.splice(order.value - 1, 1)
+  else downloads.selected.push(props.video)
+}
 </script>
 
 <template>
-  <article class="video-card" :class="{ selected: downloads.selected.includes(video.video_id) }">
+  <article class="video-card" :class="{ selected: order > 0 }">
     <router-link :to="`/video/${video.video_id}`" :title="video.title">
       <div class="video-card__thumb">
         <SmartImage :src="video.cover_url" :alt="video.title" :eager="eager" />
@@ -36,10 +43,11 @@ const downloads = useDownloadsStore()
         </div>
       </div>
     </router-link>
-    <label class="pick" title="勾选下载">
-      <input v-model="downloads.selected" type="checkbox" :value="video.video_id"
-        :aria-label="'勾选下载 ' + video.title" :disabled="downloads.submitting" />
-      <AppIcon name="check" :size="15" />
+    <label class="pick" title="勾选播放或下载">
+      <input type="checkbox" :checked="order > 0" @change="toggleSelection"
+        :aria-label="'勾选播放或下载 ' + video.title" :disabled="downloads.submitting" />
+      <b v-if="order">{{ order }}</b>
+      <AppIcon v-else name="check" :size="15" />
     </label>
     <button
       v-if="showRemove"
@@ -67,6 +75,7 @@ const downloads = useDownloadsStore()
 .pick { position: absolute; top: 2px; left: 2px; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer; }
 .pick input { position: absolute; appearance: none; cursor: pointer; width: 21px; height: 21px; margin: 0; border-radius: 7px; border: 2px solid #fffd; background: #14132280; box-shadow: 0 1px 5px #0005; }
 .pick input:checked { background: var(--accent); border-color: var(--accent); }
+.pick b { position: relative; pointer-events: none; color: white; font-size: 11px; }
 .pick svg { position: relative; color: white; pointer-events: none; opacity: 0; }
 .pick input:checked + svg, .pick:hover svg { opacity: 1; }
 .selected .video-card__thumb { outline: 3px solid var(--accent); outline-offset: -2px; }

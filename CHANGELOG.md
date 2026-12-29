@@ -1,5 +1,11 @@
 # 更新记录
 
+## [1.1.0](https://github.com/J1nRay/Hanime1Server/releases/tag/v1.1.0)
+
+- 快进和快退默认 5 秒，支持自定义步长。播放器适配可视高度并保留原比例，切集和倒计时保持全屏。Windows 桌面窗口跟随播放器进入全屏。
+- 下载页支持从当前项连播、播放全部和勾选排序，播放本地文件无需等待网络详情。首页、搜索等页面支持按多选顺序连播。
+- 修复 Android 从旧版覆盖安装或快速重启时本地端口暂时占用导致启动失败的问题，隐藏无法使用的桌面文件夹按钮。
+
 ## [1.0.0](https://github.com/J1nRay/Hanime1Server/releases/tag/v1.0.0)
 
 首次提供 Windows x64 安装程序和 Android 通用 APK，两个平台均内置本地服务。

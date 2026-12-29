@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useDownloadsStore } from '@/stores/downloads'
 import { useToast } from '@/stores/toast'
 import { getApiErrorMessage } from '@/api/http'
 import AppIcon from './AppIcon.vue'
 
+const router = useRouter()
 const route = useRoute()
 const store = useDownloadsStore()
 const toast = useToast()
@@ -17,7 +18,7 @@ watch(() => {
 }, () => { store.selected = [] })
 
 async function submit() {
-  const ids = [...store.selected]
+  const ids = store.selected.map(item => item.video_id)
   if (!ids.length || store.submitting) return
   store.submitting = true
   try {
@@ -25,7 +26,7 @@ async function submit() {
     for (let i = 0; i < ids.length; i += 100) {
       const records = await store.startBatch(ids.slice(i, i + 100), quality.value || undefined)
       const submitted = new Set(records.map(item => item.video_id))
-      store.selected = store.selected.filter(id => !submitted.has(id))
+      store.selected = store.selected.filter(item => !submitted.has(item.video_id))
     }
     toast.success('已提交下载任务，重复任务自动合并')
   } catch (e) {
@@ -37,8 +38,12 @@ async function submit() {
 </script>
 
 <template>
-  <aside v-if="store.selected.length" class="batch card" aria-label="批量下载">
+  <aside v-if="store.selected.length" class="batch card" aria-label="批量播放或下载">
     <span aria-live="polite">已选 {{ store.selected.length }}</span>
+    <button class="btn btn--soft btn--sm" :disabled="store.submitting"
+      @click="router.push(store.startQueue(store.selected, store.selected[0].video_id))">
+      <AppIcon name="play" :size="16" />按勾选顺序播放
+    </button>
     <select v-model="quality" class="select" aria-label="下载清晰度" :disabled="store.submitting">
       <option value="">默认画质</option>
       <option v-for="q in ['1080p', '720p', '480p']" :key="q">{{ q }}</option>
@@ -57,7 +62,7 @@ async function submit() {
 .select { width: auto; font-size: 13px; height: 36px; }
 .clear { display: grid; place-items: center; color: var(--text-muted); border: 0; width: 30px; height: 34px; background: transparent; cursor: pointer; }
 .clear:hover { color: var(--accent); }
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   .batch { bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 8px); gap: 6px; padding: 8px; font-size: 12px; max-width: 96vw; flex-wrap: wrap; width: max-content; }
   .select { max-width: 95px; padding-left: 7px; }
 }

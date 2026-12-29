@@ -9,6 +9,36 @@ import embedded
 import webview
 
 
+def bind_fullscreen(window):
+    # WebView2 仅扩展网页内容，宿主窗口必须同步进入和退出无边框模式。
+    form = window.native
+
+    previous_state = None
+
+    def sync(core, _):
+        nonlocal previous_state
+        if core.ContainsFullScreenElement == form.is_fullscreen:
+            return
+        if core.ContainsFullScreenElement:
+            if not str(core.Source).startswith(window.original_url):
+                return
+            # pywebview 会在调整大小时覆盖 old_state，最大化窗口还需单独保存还原尺寸。
+            previous_state = form.WindowState
+            bounds = form.RestoreBounds if str(previous_state) == 'Maximized' else form.Bounds
+            form.toggle_fullscreen()
+            form.old_size = bounds.Size
+            form.old_location = bounds.Location
+        else:
+            form.toggle_fullscreen()
+            form.WindowState = previous_state
+
+    def ready(view, event):
+        if event.IsSuccess:
+            view.CoreWebView2.ContainsFullScreenElementChanged += sync
+
+    form.webview.CoreWebView2InitializationCompleted += ready
+
+
 def run(profile: Path, smoke=False):
     ok = False
 
@@ -28,6 +58,7 @@ def run(profile: Path, smoke=False):
             "Hanime1Server", url, width=1360, height=860, min_size=(390, 500), hidden=smoke,
             background_color="#100E18", text_select=True,
         )
+        window.events.before_show += bind_fullscreen
         webview.start(verify if smoke else None, gui="edgechromium", private_mode=False, storage_path=str(profile / "WebView"))
         if smoke and not ok:
             raise SystemExit(2)

@@ -1,5 +1,27 @@
 /* 连播与播放队列：偏好持久化、已看完判定与队列导航纯函数 */
 
+import type { DownloadRecord, VideoDetail, VideoItem } from '@/types'
+
+export function seekStep(value: unknown): number {
+  const n = Number(value)
+  return Number.isInteger(n) && n >= 1 && n <= 600 ? n : 5
+}
+
+export function localItem(record: DownloadRecord): VideoItem {
+  return {
+    video_id: record.video_id, title: record.title || record.filename || record.video_id,
+    cover_url: record.cover_url, duration: '', view_count: 0, like_rate: '', studio: null,
+  }
+}
+
+export function localDetail(record: DownloadRecord): VideoDetail {
+  return {
+    ...localItem(record), series_title: record.series_title, default_quality: '本地',
+    streams: [], series_videos: [], related_videos: [], tags: [], video_type: null,
+    subtitle: '', description: '', upload_date: '',
+  }
+}
+
 export type LoopMode = 'sequential' | 'loop-all' | 'loop-one' | 'shuffle'
 
 export interface AutoplayPrefs {

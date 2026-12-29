@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { libraryApi, playlistApi, videoApi } from '@/api'
 import { getApiErrorMessage, isAbortError } from '@/api/http'
@@ -10,6 +10,8 @@ import {
   LOOP_MODE_OPTIONS,
   isWatchFinished,
   loadAutoplayPrefs,
+  localDetail,
+  localItem,
   pickNextItem,
   saveAutoplayPrefs,
   watchPercent,
@@ -69,7 +71,17 @@ let upNextTimer: number | null = null
 
 /* 连播偏好（本地浏览器记忆，跨标签页同步） */
 const laterQueue = computed(() => route.query.queue === 'later' && !isLocal.value)
+const sessionQueue = computed(() => {
+  const queue = downloads.playback
+  return queue && queue.key === route.query.queue && queue.local === isLocal.value ? queue : null
+})
 const autoplayPrefs = reactive(loadAutoplayPrefs())
+// 明确选择顺序播放只覆盖本轮偏好，切集时保留用户随后做的调整。
+watch(sessionQueue, queue => {
+  Object.assign(autoplayPrefs, queue
+    ? { autoplay: true, loopMode: 'sequential', skipWatched: false }
+    : loadAutoplayPrefs())
+}, { immediate: true })
 if (laterQueue.value && route.query.play === '1') {
   autoplayPrefs.autoplay = true
   autoplayPrefs.loopMode = 'sequential'
@@ -77,6 +89,7 @@ if (laterQueue.value && route.query.play === '1') {
 watch(
   autoplayPrefs,
   (value) => {
+    if (sessionQueue.value) return
     saveAutoplayPrefs({
       autoplay: value.autoplay,
       loopMode: value.loopMode,
@@ -191,7 +204,7 @@ async function load() {
   playbackBlocked.value = false
   newPlaylistName.value = ''
   if (noticeTimer) window.clearTimeout(noticeTimer)
-  const rawPlaylist = laterQueue.value ? 0 : Number(route.query.playlist)
+  const rawPlaylist = laterQueue.value || isLocal.value || sessionQueue.value ? 0 : Number(route.query.playlist)
   playlistId.value = Number.isFinite(rawPlaylist) && rawPlaylist > 0 ? rawPlaylist : null
   clearUpNext()
   lastSavedAt = 0
@@ -199,13 +212,23 @@ async function load() {
   lastDuration = 0
 
   try {
-    const data = await videoApi.detail(id, controller.signal)
+    if (isLocal.value && !downloads.loaded) await downloads.fetchAll()
+    if (current !== seq) return
+    const record = downloadRecord.value
+    if (isLocal.value && record?.status !== 'completed') throw new Error('本地下载未完成或已移除')
+    // 本地文件直接起播，网络详情只补充简介等元数据。
+    const data = isLocal.value && record ? localDetail(record) : await videoApi.detail(id, controller.signal)
     if (current !== seq) return
     detail.value = data
     void loadLibraryStatus(id, current)
     if (laterQueue.value || playlistId.value !== null) void loadPlaylistContext(playlistId.value, current)
-    if (!isLocal.value && data.series_videos.length) {
-      void loadSeriesHistory(data.series_videos.map((item) => item.video_id), current)
+    if (isLocal.value) {
+      void videoApi.detail(id, controller.signal).then(full => {
+        if (current === seq) detail.value = { ...full, series_title: data.series_title, default_quality: '本地' }
+      }).catch(() => undefined)
+    }
+    if (!laterQueue.value && !playlistId.value) {
+      void loadSeriesHistory(queueItems.value.map(item => item.video_id), current)
     }
   } catch (e) {
     if (isAbortError(e) || current !== seq) return
@@ -258,19 +281,14 @@ async function requestPlay() {
 watch(playerRef, (player, _, cleanup) => {
   const media = player?.videoEl
   if (!media) return
-  const reset = () => { playbackBlocked.value = false }
+  const reset = () => {
+    playbackBlocked.value = false
+    clearUpNext()
+  }
   media.addEventListener('playing', reset)
   cleanup(() => media.removeEventListener('playing', reset))
   if (route.query.play === '1') void requestPlay()
 }, { flush: 'post' })
-
-watch(
-  () => [videoId.value, route.query.playlist, laterQueue.value, isLocal.value] as const,
-  () => {
-    if (route.name === 'video') void load()
-  },
-  { immediate: true },
-)
 
 async function loadPlaylistContext(pid: number | null, current: number) {
   try {
@@ -281,10 +299,6 @@ async function loadPlaylistContext(pid: number | null, current: number) {
     playlistItems.value = data.items
     playlistName.value = data.name
     playlistLoadedOk.value = true
-    await nextTick()
-    queueTrackRef.value
-      ?.querySelector<HTMLElement>('.queue-item.is-current')
-      ?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
   } catch {
     if (current !== seq) return
     playlistItems.value = []
@@ -296,10 +310,12 @@ async function loadPlaylistContext(pid: number | null, current: number) {
 
 async function loadSeriesHistory(ids: string[], current: number) {
   try {
-    const list = await libraryApi.historyLookup(ids)
-    if (current !== seq) return
     const map: Record<string, HistoryItem> = {}
-    for (const item of list) map[item.video_id] = item
+    for (let i = 0; i < ids.length; i += 500) {
+      const list = await libraryApi.historyLookup(ids.slice(i, i + 500), controller?.signal)
+      if (current !== seq) return
+      for (const item of list) map[item.video_id] = item
+    }
     seriesHistory.value = map
   } catch {
     /* 历史查询失败不影响连播 */
@@ -333,8 +349,8 @@ function isItemWatched(id: string): boolean {
   return isWatchFinished(getWatchState(id))
 }
 
-const hasPlaylistQueue = computed(() => playlistLoadedOk.value && !isLocal.value)
-
+const queueExpired = computed(() => !!route.query.queue && !laterQueue.value && !sessionQueue.value)
+const hasPlaylistQueue = computed(() => playlistLoadedOk.value || (isLocal.value && !queueExpired.value) || !!sessionQueue.value)
 
 interface QueueNavItem {
   video_id: string
@@ -346,11 +362,21 @@ interface QueueNavItem {
 }
 
 const queueItems = computed<QueueNavItem[]>(() => {
-  if (laterQueue.value || hasPlaylistQueue.value) return playlistItems.value
+  const queue = sessionQueue.value
+  if (queue) {
+    if (!isLocal.value) return queue.items
+    return queue.items.filter(item => item.video_id === videoId.value || downloads.records[item.video_id]?.status === 'completed')
+  }
+  // 临时队列在刷新或退出登录后失效，不能改播未选择的作品。
+  if (queueExpired.value) return []
+  if (isLocal.value) return downloads.list.filter(item => item.status === 'completed').map(localItem)
+  if (laterQueue.value || playlistId.value !== null) return playlistItems.value
   return detail.value?.series_videos || []
 })
 
 const queueTitle = computed(() => {
+  if (isLocal.value) return '本地播放队列'
+  if (sessionQueue.value) return '选播队列'
   if (hasPlaylistQueue.value) return playlistName.value || '播放列表'
   return detail.value?.series_title || '系列作品'
 })
@@ -359,7 +385,15 @@ const currentQueueIndex = computed(() => queueItems.value.findIndex((item) => it
 const queuePositionText = computed(() =>
   currentQueueIndex.value >= 0 ? `${currentQueueIndex.value + 1} / ${queueItems.value.length}` : '',
 )
-const hasQueueNavigation = computed(() => !isLocal.value && queueItems.value.length > 1)
+const hasQueueNavigation = computed(() => queueItems.value.length > 1)
+
+watch([queueTrackRef, currentQueueIndex], ([track]) => {
+  const active = track?.querySelector<HTMLElement>('.queue-item.is-current')
+  if (track && active) {
+    track.scrollLeft += active.getBoundingClientRect().left - track.getBoundingClientRect().left
+      - (track.clientWidth - active.offsetWidth) / 2
+  }
+}, { flush: 'post' })
 
 const canPrevManual = computed(() => {
   if (!hasQueueNavigation.value) return false
@@ -385,6 +419,14 @@ const queueDisplayEntries = computed<QueueDisplayEntry[]>(() =>
       percent: watchPercent(w),
     }
   }),
+)
+
+watch(
+  () => [videoId.value, route.query.playlist, route.query.queue, isLocal.value] as const,
+  () => {
+    if (route.name === 'video') void load()
+  },
+  { immediate: true },
 )
 
 function seriesPercent(id: string): number {
@@ -463,7 +505,6 @@ function onEnded() {
     [videoId.value]: { position: 0, duration: lastDuration, finished: true },
   }
   if (history.value) history.value = { ...history.value, finished: true, position: 0 }
-  if (isLocal.value) return
 
   // 单集循环：播完立即重播本片（不受自动连播开关影响）
   if (autoplayPrefs.loopMode === 'loop-one') {
@@ -503,9 +544,25 @@ function onEnded() {
 }
 
 function nextQuery(): Record<string, string> {
+  if (sessionQueue.value || isLocal.value) {
+    const query: Record<string, string> = { play: '1' }
+    if (sessionQueue.value) query.queue = sessionQueue.value.key
+    if (isLocal.value) query.local = '1'
+    return query
+  }
   if (laterQueue.value) return { queue: 'later', play: '1' }
   return playlistId.value !== null ? { playlist: String(playlistId.value), play: '1' } : { play: '1' }
 }
+
+watch(() => autoplayPrefs.autoplay, enabled => {
+  if (!enabled && upNext.value) showStaticUpNext(upNext.value, upNextSkipped.value)
+})
+
+watch(queueItems, items => {
+  if (isLocal.value && upNext.value && !items.some(item => item.video_id === upNext.value?.video_id)) {
+    clearUpNext()
+  }
+})
 
 function startUpNext(item: VideoItem, skipped = 0) {
   clearUpNext()
@@ -726,7 +783,7 @@ async function copyLink() {
 }
 
 function onWindowStorage(event: StorageEvent) {
-  if (event.key !== AUTOPLAY_STORAGE_KEY) return
+  if (sessionQueue.value || event.key !== AUTOPLAY_STORAGE_KEY) return
   const next = loadAutoplayPrefs()
   autoplayPrefs.autoplay = next.autoplay
   autoplayPrefs.loopMode = next.loopMode
@@ -762,28 +819,29 @@ onBeforeUnmount(() => {
         />
       </div>
 
-      <!-- 加载骨架 -->
-      <div v-if="loading" class="video-skeleton" aria-hidden="true">
-        <div class="skeleton video-skeleton__player"></div>
-        <div class="skeleton" style="width: 62%; height: 26px; margin-top: 22px"></div>
-        <div class="skeleton" style="width: 38%; height: 15px; margin-top: 12px"></div>
-        <div class="skeleton" style="width: 100%; height: 46px; margin-top: 22px; border-radius: 18px"></div>
-        <div class="skeleton" style="width: 100%; height: 120px; margin-top: 16px; border-radius: 18px"></div>
-      </div>
+      <section class="video-stage" :data-video-id="videoId">
+        <!-- 加载骨架 -->
+        <div v-if="loading" class="video-skeleton" aria-hidden="true">
+          <div class="skeleton video-skeleton__player"></div>
+          <div class="skeleton" style="width: 62%; height: 26px; margin-top: 22px"></div>
+          <div class="skeleton" style="width: 38%; height: 15px; margin-top: 12px"></div>
+          <div class="skeleton" style="width: 100%; height: 46px; margin-top: 22px; border-radius: 18px"></div>
+          <div class="skeleton" style="width: 100%; height: 120px; margin-top: 16px; border-radius: 18px"></div>
+        </div>
 
-      <ErrorState
-        v-else-if="error"
-        :title="errorStatus === 404 ? '视频不存在' : '视频加载失败'"
-        :message="error"
-        :hint="errorStatus === 404 ? '' : '目标站点可能暂时不可达，或被 Cloudflare 拦截。可以在设置页配置代理 / CF Bypass 服务后重试。'"
-        @retry="load"
-      >
-        <router-link v-if="errorStatus === 404" to="/" class="btn btn--ghost">返回首页</router-link>
-      </ErrorState>
+        <ErrorState
+          v-else-if="error"
+          :title="errorStatus === 404 ? '视频不存在' : '视频加载失败'"
+          :message="error"
+          :hint="isLocal || errorStatus === 404 ? '' : '目标站点可能暂时不可达，或被 Cloudflare 拦截。可以在设置页配置代理 / CF Bypass 服务后重试。'"
+          @retry="load"
+        >
+          <router-link v-if="isLocal" to="/downloads" class="btn btn--ghost">下载管理</router-link>
+          <router-link v-else-if="errorStatus === 404" to="/" class="btn btn--ghost">返回首页</router-link>
+        </ErrorState>
 
-      <template v-else-if="detail">
-        <!-- 播放器 -->
-        <section class="video-stage" :data-video-id="videoId">
+        <template v-else-if="detail">
+          <!-- 播放器 -->
           <VideoPlayer
             v-if="resumeResolved"
             ref="playerRef"
@@ -796,6 +854,7 @@ onBeforeUnmount(() => {
             :series-title="detail.series_title || ''"
             :has-prev="canPrevManual"
             :has-next="canNextManual"
+            :temporary-queue="!!sessionQueue"
             :queue-title="queueTitle"
             :queue-position="queuePositionText"
             :autoplay-enabled="autoplayPrefs.autoplay"
@@ -831,7 +890,7 @@ onBeforeUnmount(() => {
             <div v-if="upNext" class="up-next" role="dialog" aria-label="即将播放下一集">
               <div class="up-next__card">
                 <span class="up-next__eyebrow">
-                  <AppIcon name="skip-forward" :size="13" />{{ laterQueue ? '稍后观看 · 下一部' : hasPlaylistQueue ? '播放列表 · 下一部' : '系列作品 · 下一集' }}
+                  <AppIcon name="skip-forward" :size="13" />{{ isLocal ? '本地播放 · 下一部' : sessionQueue ? '选播队列 · 下一部' : laterQueue ? '稍后观看 · 下一部' : hasPlaylistQueue ? '播放列表 · 下一部' : '系列作品 · 下一集' }}
                 </span>
                 <p class="up-next__title">{{ upNext.title }}</p>
                 <p v-if="upNextSkipped > 0" class="up-next__skipped">
@@ -852,8 +911,10 @@ onBeforeUnmount(() => {
               </div>
             </div>
           </transition>
-        </section>
+        </template>
+      </section>
 
+      <template v-if="detail">
         <!-- 窄屏字幕/跳过面板停靠区（桌面端面板在播放器内弹出，此处保持为空） -->
         <div id="player-panel-dock" class="player-panel-dock"></div>
 
@@ -875,7 +936,7 @@ onBeforeUnmount(() => {
               :disabled="loading || !detail"
               @click.stop="playerRef?.togglePanel('skip')"
             >
-              <AppIcon name="skip-forward" :size="15" />片头片尾跳过
+              <AppIcon name="skip-forward" :size="15" />步长与跳过
               <kbd class="player-assist__kbd">I</kbd>
             </button>
             <button
@@ -902,19 +963,24 @@ onBeforeUnmount(() => {
           </p>
         </div>
 
-        <!-- 播放列表连播队列（?playlist=id 上下文时展示） -->
+        <p v-if="queueExpired" class="queue-panel__empty">
+          临时队列已失效，请重新勾选作品
+        </p>
         <section v-if="hasPlaylistQueue" class="queue-panel card" aria-label="当前播放列表队列">
           <div class="queue-panel__head">
             <div class="queue-panel__title">
               <AppIcon name="playlist" :size="16" />
-              <strong>{{ playlistName || '播放列表' }}</strong>
-              <span class="badge">{{ playlistItems.length }} 部</span>
+              <strong>{{ queueTitle }}</strong>
+              <span class="badge">{{ queueItems.length }} 部</span>
               <span v-if="queuePositionText" class="queue-panel__pos">{{ queuePositionText }}</span>
             </div>
-            <router-link v-if="laterQueue" to="/library?tab=watch-later" class="queue-panel__link">
+            <router-link v-if="isLocal" to="/downloads" class="queue-panel__link">
+              下载管理<AppIcon name="chevron-right" :size="13" />
+            </router-link>
+            <router-link v-else-if="laterQueue" to="/library?tab=watch-later" class="queue-panel__link">
               稍后观看<AppIcon name="chevron-right" :size="13" />
             </router-link>
-            <router-link v-else :to="{ path: '/playlist/' + playlistId }" class="queue-panel__link">
+            <router-link v-else-if="playlistId" :to="{ path: '/playlist/' + playlistId }" class="queue-panel__link">
               管理合集<AppIcon name="chevron-right" :size="13" />
             </router-link>
           </div>
@@ -946,7 +1012,7 @@ onBeforeUnmount(() => {
             </label>
           </div>
 
-          <p v-if="!playlistItems.length" class="queue-panel__empty">该播放列表暂无条目。</p>
+          <p v-if="!queueItems.length" class="queue-panel__empty">该播放列表暂无条目。</p>
           <p v-else-if="currentQueueIndex === -1" class="queue-panel__empty">
             当前作品不在该播放列表中；播完或点击下一部将从列表开始处连播。
           </p>
@@ -1072,7 +1138,7 @@ onBeforeUnmount(() => {
               </transition>
             </div>
 
-            <div ref="downloadBoxRef" class="download-box">
+            <div v-if="!isLocal" ref="downloadBoxRef" class="download-box">
               <button type="button" class="btn btn--soft" :disabled="downloadBusy !== ''" @click="downloadMenuOpen = !downloadMenuOpen">
                 <span v-if="downloadBusy" class="spinner" style="width: 15px; height: 15px"></span>
                 <AppIcon v-else name="download" :size="16" />下载
@@ -1251,7 +1317,34 @@ onBeforeUnmount(() => {
 
 .video-stage {
   position: relative;
+  --player-limit: max(180px, calc(100dvh - var(--header-height) - 100px));
 }
+
+@media (max-width: 760px) {
+  .video-stage {
+    --player-limit: max(160px, calc(100dvh - var(--header-height) - var(--tabbar-height) - 86px - env(safe-area-inset-bottom)));
+  }
+}
+
+.video-stage__placeholder, .video-skeleton__player { max-height: var(--player-limit); }
+
+.video-stage:is(:fullscreen, .plyr--fullscreen-fallback) {
+  width: 100%;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+}
+
+.video-stage:is(:fullscreen, .plyr--fullscreen-fallback) :deep(.player-shell),
+.video-stage:is(:fullscreen, .plyr--fullscreen-fallback) .video-stage__placeholder {
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.video-stage:is(:fullscreen, .plyr--fullscreen-fallback) :deep(.icon--exit-fullscreen) { display: block; }
+.video-stage:is(:fullscreen, .plyr--fullscreen-fallback) :deep(.icon--exit-fullscreen + svg) { display: none; }
 
 .video-stage__placeholder {
   display: flex;
@@ -1963,7 +2056,7 @@ onBeforeUnmount(() => {
 .up-next {
   position: absolute;
   inset: 0;
-  z-index: 9;
+  z-index: 50;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1979,6 +2072,8 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   width: min(430px, 100%);
+  max-height: 100%;
+  overflow: auto;
   padding: 22px 24px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 18px;
@@ -2043,6 +2138,13 @@ onBeforeUnmount(() => {
     justify-content: flex-start;
     max-width: none;
   }
+}
+
+@media (max-width: 760px), (max-height: 480px) {
+  .up-next { padding: 4px; }
+  .up-next__card { padding: 8px; gap: 4px; }
+  .up-next__title { font-size: 14px; flex-shrink: 0; }
+  .up-next__actions { flex-wrap: wrap; justify-content: center; margin-top: 0; }
 }
 
 @media (max-width: 760px) {

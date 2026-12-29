@@ -28,6 +28,10 @@ public final class MainActivity extends Activity {
         frame = new FrameLayout(this);
         setContentView(frame);
         frame.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (video != null) {
+                v.setPadding(0, 0, 0, 0);
+                return insets;
+            }
             v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
                     insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
             return insets;
@@ -37,6 +41,11 @@ public final class MainActivity extends Activity {
         intro.setGravity(Gravity.CENTER);
         intro.setTextSize(24);
         frame.addView(intro);
+        intro.postDelayed(() -> {
+            if (!isDestroyed() && browser == null) {
+                intro.setText("正在启动本地服务…\n刚更新时可能需要等待约一分钟");
+            }
+        }, 5000);
         new Thread(() -> {
             try {
                 synchronized (Python.class) {
@@ -77,10 +86,18 @@ public final class MainActivity extends Activity {
         });
         browser.setWebChromeClient(new WebChromeClient() {
             @Override public void onShowCustomView(View view, CustomViewCallback cb) {
+                if (video != null) {
+                    cb.onCustomViewHidden();
+                    return;
+                }
                 video = view;
                 exitVideo = cb;
                 frame.addView(view);
                 browser.setVisibility(View.GONE);
+                frame.setPadding(0, 0, 0, 0);
+                frame.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
             }
             @Override public void onHideCustomView() { leaveVideo(); }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
@@ -121,6 +138,8 @@ public final class MainActivity extends Activity {
         if (video == null) return;
         frame.removeView(video);
         video = null;
+        frame.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+        frame.requestApplyInsets();
         browser.setVisibility(View.VISIBLE);
         exitVideo.onCustomViewHidden();
     }

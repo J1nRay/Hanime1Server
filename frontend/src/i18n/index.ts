@@ -140,7 +140,8 @@ const EN_RULES: Rule[] = [
   [/^([\d,]+)\s*次观看$/, '$1 views'],
   [/^好评\s*([\d.]+%?)$/, '$1 positive'],
   [/^已选 (\d+)$/, '$1 selected'],
-  [/^勾选下载 (.+)$/, 'Select for download: $1'],
+  [/^勾选播放或下载 (.+)$/, 'Select to play or download: $1'],
+  [/^加入播放队列 (.+)$/, 'Queue $1'],
   [/^下载中 (\d+)%$/, 'Downloading $1%'],
 
   /* ---- 存储 / 耗时等组合文本 ---- */

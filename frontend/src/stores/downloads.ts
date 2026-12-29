@@ -14,6 +14,7 @@ import type {
   DownloadRecord,
   DownloadReorderResult,
   DownloadStatus,
+  VideoItem,
   PowerCancelResult,
   PowerStatus,
 } from '@/types'
@@ -55,7 +56,16 @@ export function groupDownloads(records: DownloadRecord[], keyword: string) {
 export const useDownloadsStore = defineStore('downloads', () => {
   const toast = useToast()
 
-  const selected = ref<string[]>([])
+  const selected = ref<VideoItem[]>([])
+  // 只保留当次队列。独立标识避免返回旧页面时误播新队列。
+  const playback = ref<{ key: string; items: VideoItem[]; local: boolean } | null>(null)
+
+  function startQueue(items: VideoItem[], first: string, local = false) {
+    const key = String(Date.now())
+    playback.value = { key, items, local }
+    return { path: `/video/${first}`, query: { queue: key, play: '1', local: local ? '1' : undefined } }
+  }
+
   const submitting = ref(false)
   const records = ref<Record<string, DownloadRecord>>(Object.create(null))
   const connected = ref(false)
@@ -245,6 +255,7 @@ export const useDownloadsStore = defineStore('downloads', () => {
   /** 断开连接并清空内存状态（退出登录 / 重新登录前调用） */
   function disconnect() {
     selected.value = []
+    playback.value = null
     session++
     listVersion++
     powerVersion++
@@ -340,6 +351,8 @@ export const useDownloadsStore = defineStore('downloads', () => {
   return {
     records,
     selected,
+    playback,
+    startQueue,
     submitting,
     connected,
     loaded,

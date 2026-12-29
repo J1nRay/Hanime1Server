@@ -26,6 +26,7 @@ import {
   LOOP_MODE_OPTIONS,
   loopModeIcon,
   loopModeLabel,
+  seekStep,
   type LoopMode,
   type QueueDisplayEntry,
 } from '@/utils/autoplay'
@@ -52,6 +53,7 @@ const props = withDefaults(
     seriesTitle?: string
     hasPrev?: boolean
     hasNext?: boolean
+    temporaryQueue?: boolean
     queueTitle?: string
     queuePosition?: string
     autoplayEnabled?: boolean
@@ -94,6 +96,7 @@ const toast = useToast()
 
 const PREF_QUALITY = 'h1:quality'
 const PREF_VOLUME = 'h1:volume'
+const PREF_SEEK = 'h1:seek_seconds'
 const PREF_SPEED = 'h1:speed'
 const SUB_STYLE_KEY = 'h1:subtitle_style_v1'
 const MAX_SUB_FILE_BYTES = 8 * 1024 * 1024
@@ -753,13 +756,24 @@ const modalTarget = computed<HTMLElement | string>(() =>
 )
 const modalInline = computed(() => isFullscreen.value)
 
-const SHORTCUT_GROUPS = [
+const seekSeconds = ref(seekStep(readPref(PREF_SEEK)))
+
+function changeSeekStep(event: Event) {
+  const field = event.target as HTMLInputElement
+  if (field.validity.valid) {
+    seekSeconds.value = seekStep(field.valueAsNumber)
+    writePref(PREF_SEEK, String(seekSeconds.value))
+  }
+  field.value = String(seekSeconds.value)
+}
+
+const shortcutGroups = computed(() => [
   {
     title: '播放与切集',
     items: [
       { keys: ['Space', 'K'], label: '播放 / 暂停' },
-      { keys: ['J', '←'], label: '快退 10 秒' },
-      { keys: ['L', '→'], label: '快进 10 秒' },
+      { keys: ['J', '←'], label: `快退 ${seekSeconds.value} 秒` },
+      { keys: ['L', '→'], label: `快进 ${seekSeconds.value} 秒` },
       { keys: ['0', '…', '9'], label: '跳转到 0%–90% 进度' },
       { keys: [',', '.'], label: '前后微调 0.1 秒（精细定位）' },
       { keys: ['M'], label: '静音 / 取消静音' },
@@ -775,13 +789,13 @@ const SHORTCUT_GROUPS = [
       { keys: ['C'], label: '循环切换字幕（关闭 / 各字幕轨）' },
       { keys: ['S'], label: '打开 / 关闭字幕面板' },
       { keys: ['[', ']'], label: '降低 / 提高倍速（也支持 - / =）' },
-      { keys: ['I'], label: '打开 / 关闭片头片尾跳过设置' },
+      { keys: ['I'], label: '步长与片头片尾跳过' },
       { keys: ['U'], label: '打开连播设置与播放队列' },
       { keys: ['?', 'H'], label: '打开 / 关闭快捷键说明' },
       { keys: ['Esc'], label: '关闭面板或快捷键说明' },
     ],
   },
-]
+])
 
 function closePanels() {
   subPanelOpen.value = false
@@ -928,7 +942,8 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
 function onKeydown(event: KeyboardEvent) {
   if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
-  if (isEditableTarget(event.target)) return
+  if (event.key !== 'Escape' && isEditableTarget(event.target)) return
+  if (event.key === ' ' && event.target instanceof Element && event.target.closest('button, a, input')) return
 
   const key = event.key
   const lower = key.toLowerCase()
@@ -945,6 +960,8 @@ function onKeydown(event: KeyboardEvent) {
     if (hasOpenPanel.value) {
       event.preventDefault()
       closePanels()
+    } else if (isFullscreen.value) {
+      plyr?.fullscreen.exit()
     }
     return
   }
@@ -957,10 +974,10 @@ function onKeydown(event: KeyboardEvent) {
     togglePlayPause()
   } else if (lower === 'j' || key === 'ArrowLeft') {
     event.preventDefault()
-    seekBy(-10)
+    seekBy(-seekSeconds.value)
   } else if (lower === 'l' || key === 'ArrowRight') {
     event.preventDefault()
-    seekBy(10)
+    seekBy(seekSeconds.value)
   } else if (key === ',' || key === '.') {
     event.preventDefault()
     seekBy(key === '.' ? 0.1 : -0.1, true)
@@ -1151,12 +1168,15 @@ onMounted(() => {
     iconUrl: new URL('../../node_modules/plyr/dist/plyr.svg', import.meta.url).href,
     controls: ['play-large', 'play', 'progress', 'current-time', 'duration', 'mute', 'volume', 'settings', 'fullscreen'],
     settings: ['speed'],
+    seekTime: seekSeconds.value,
+    fullscreen: { container: '.video-stage' },
     speed: { selected: 1, options: SPEED_STEPS },
     keyboard: { focused: false, global: false },
     tooltips: { controls: true, seek: true },
     i18n: PLYR_I18N,
   })
   plyrContainer.value = plyr.elements.container || null
+  isFullscreen.value = plyr.fullscreen.active
   plyr.on('enterfullscreen', () => {
     isFullscreen.value = true
   })
@@ -1343,7 +1363,7 @@ defineExpose({
               type="button"
               class="player-tool-btn"
               :class="{ 'is-active': skipPanelOpen || skipRuleActive }"
-              title="片头片尾跳过（快捷键 I）"
+              title="步长与片头片尾跳过（快捷键 I）"
               @click.stop="toggleSkipPanel()"
             >
               <AppIcon name="skip-forward" :size="15" />
@@ -1607,6 +1627,16 @@ defineExpose({
           </button>
         </div>
 
+        <label class="player-skip-field__top">
+          <span>快进 / 快退步长</span>
+          <span class="player-skip-number">
+            <input class="input" :value="seekSeconds" type="number" min="1" max="600" step="1" required
+              aria-label="快进 / 快退步长" @change="changeSeekStep" @keydown.enter="($event.target as HTMLInputElement).blur()" />
+            <span>秒</span>
+          </span>
+        </label>
+        <span class="player-popover__hint">方向键与 J / L · 1–600 秒，自动保存在本机</span>
+
         <p class="player-skip-status">{{ skipRuleStatusText }}</p>
 
         <div class="player-skip-field">
@@ -1756,7 +1786,8 @@ defineExpose({
             <input type="checkbox" :checked="skipWatched" :disabled="!autoplayEnabled" @change="onQueueSkipWatchedChange" />
             <span>自动连播时跳过已看完的作品</span>
           </label>
-          <span class="player-popover__hint">手动切换上一部 / 下一部始终不跳过；当前偏好自动记忆在本机浏览器</span>
+          <span v-if="temporaryQueue" class="player-popover__hint">这些连播设置仅对本次队列生效</span>
+          <span v-else class="player-popover__hint">手动切换上一部 / 下一部始终不跳过；当前偏好自动记忆在本机浏览器</span>
         </div>
 
         <div v-if="queueEntries.length" class="player-queue-section">
@@ -1833,7 +1864,7 @@ defineExpose({
               </button>
             </header>
             <div class="player-shortcuts__grid">
-              <section v-for="group in SHORTCUT_GROUPS" :key="group.title" class="player-shortcuts__group">
+              <section v-for="group in shortcutGroups" :key="group.title" class="player-shortcuts__group">
                 <h4>{{ group.title }}</h4>
                 <ul>
                   <li v-for="item in group.items" :key="item.label" class="player-shortcut-row">
@@ -1873,6 +1904,7 @@ defineExpose({
   position: relative;
   aspect-ratio: 16 / 9;
   width: 100%;
+  max-height: var(--player-limit);
   border-radius: 18px;
   overflow: hidden;
   background: #000;
@@ -1907,7 +1939,15 @@ defineExpose({
   height: 100%;
 }
 
+.player-shell :deep(.plyr--hide-controls) { cursor: none; }
+
+.player-shell :deep(.plyr--hide-controls :is(.player-tools, .player-side-nav, .player-quality):not(:focus-within)) {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .player-shell :deep(.plyr__video-wrapper) {
+  min-height: 0;
   height: 100%;
   background: #000;
 }

@@ -3,6 +3,7 @@ import { confirmAction } from '@/components/ConfirmDialog.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { downloadApi, localDesktop, systemApi } from '@/api'
+import { localItem } from '@/utils/autoplay'
 import { groupDownloads, useDownloadsStore } from '@/stores/downloads'
 import { useToast } from '@/stores/toast'
 import { ApiError, getApiErrorMessage } from '@/api/http'
@@ -15,6 +16,8 @@ import EmptyState from '@/components/EmptyState.vue'
 type FilterKey = keyof ReturnType<typeof groupDownloads>
 
 const store = useDownloadsStore()
+// Android 内置服务也在 localhost，但不能调用桌面文件管理器。
+const canOpenFolder = localDesktop && !/Android/i.test(navigator.userAgent)
 const toast = useToast()
 const router = useRouter()
 
@@ -314,8 +317,20 @@ async function openFolder(record: DownloadRecord) {
   }
 }
 
-function playLocal(record: DownloadRecord) {
-  router.push({ path: `/video/${record.video_id}`, query: { local: '1' } })
+const picked = ref<string[]>([])
+const playable = computed(() => filtered.value.filter(item => item.status === 'completed'))
+watch(playable, items => {
+  if (!picked.value.length) return
+  const ids = new Set(items.map(item => item.video_id))
+  picked.value = picked.value.filter(id => ids.has(id))
+})
+
+function playLocal(record?: DownloadRecord) {
+  const list = !record && picked.value.length
+    ? picked.value.map(id => store.records[id]).filter(item => item?.status === 'completed')
+    : playable.value
+  if (!list.length) return
+  void router.push(store.startQueue(list.map(localItem), record?.video_id || list[0].video_id, true))
 }
 
 const summary = computed(() => [
@@ -417,6 +432,15 @@ const summary = computed(() => [
             <AppIcon v-else name="trash" :size="13" />清理已完成
           </button>
         </div>
+      </div>
+
+      <div v-if="playable.length" class="dl-playback" :class="{ 'has-selection': picked.length }">
+        <button class="btn btn--primary btn--sm" @click="playLocal()">
+          <AppIcon name="play" :size="14" />{{ picked.length ? '按勾选顺序播放' : '播放全部' }}
+          <span>{{ picked.length || playable.length }}</span>
+        </button>
+        <button v-if="picked.length" class="btn btn--ghost btn--sm" @click="picked = []">取消选择</button>
+        <span v-else>点击封面从当前作品开始连播，或勾选作品自定义顺序</span>
       </div>
 
       <!-- 下载队列（可拖动调整顺序） -->
@@ -601,10 +625,15 @@ const summary = computed(() => [
                   <AppIcon name="refresh" :size="14" />重试
                 </button>
                 <template v-if="record.status === 'completed'">
+                  <label class="btn btn--soft btn--sm">
+                    <input v-model="picked" type="checkbox" :value="record.video_id"
+                      :aria-label="'加入播放队列 ' + record.title" />
+                    {{ picked.includes(record.video_id) ? picked.indexOf(record.video_id) + 1 : '选播' }}
+                  </label>
                   <button type="button" class="btn btn--primary btn--sm" @click="playLocal(record)">
                     <AppIcon name="play" :size="14" />播放
                   </button>
-                  <button v-if="localDesktop" type="button" class="btn btn--ghost btn--sm"
+                  <button v-if="canOpenFolder" type="button" class="btn btn--ghost btn--sm"
                     :disabled="busy[record.video_id]" @click="openFolder(record)">
                     <AppIcon name="folder" :size="15" />打开所在目录
                   </button>
@@ -1036,6 +1065,26 @@ const summary = computed(() => [
     width: 100%;
     justify-content: flex-end;
   }
+}
+
+.dl-playback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.dl-playback.has-selection {
+  position: sticky;
+  top: calc(var(--header-height) + 8px);
+  z-index: 5;
+  background: var(--surface);
+  padding: 8px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
 }
 
 .dl-card {
