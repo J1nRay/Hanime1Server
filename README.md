@@ -28,7 +28,7 @@
 
 ## 界面预览
 
-以下为浏览器实拍。**v1.1.0** 已更新选播、下载管理、播放器和版本检查截图，界面未变的页面沿用 v1.0.0 截图。作品、风景封面、观看记录与下载任务均为演示数据。点击截图可查看原图。
+以下为浏览器实拍。**v1.1.1** 修复双端在线播放与下载，更新了版本检查截图。其余页面沿用界面相同的 v1.1.0 和 v1.0.0 截图。作品、风景封面、观看记录与下载任务均为演示数据。点击截图可查看原图。
 
 | 新番速览 · 按年月和类型分页 | 栏目搜索 · 按勾选顺序播放或批量下载 |
 | --- | --- |
@@ -44,7 +44,7 @@
 
 | 首页 | 新番速览 | 安装与更新 |
 | --- | --- | --- |
-| ![窄屏首页](docs/screenshots/v1.0.0/mobile-home.png) | ![窄屏月份和类型筛选](docs/screenshots/v1.0.0/mobile-releases.png) | ![窄屏自动更新检测开关](docs/screenshots/v1.1.0/mobile-updates.png) |
+| ![窄屏首页](docs/screenshots/v1.0.0/mobile-home.png) | ![窄屏月份和类型筛选](docs/screenshots/v1.0.0/mobile-releases.png) | ![窄屏自动更新检测开关](docs/screenshots/v1.1.1/mobile-updates.png) |
 
 <details>
 <summary>播放与收藏 · 稍后观看、观看历史、连播队列和字幕</summary>
@@ -76,7 +76,7 @@
 
 | 顶栏栏目 · 调整顺序 | 安装与更新 · 每日检查 |
 | --- | --- |
-| ![拖动或使用箭头为栏目排序](docs/screenshots/v1.0.0/channels.png) | ![查看当前版本和手动检查更新](docs/screenshots/v1.1.0/updates.png) |
+| ![拖动或使用箭头为栏目排序](docs/screenshots/v1.0.0/channels.png) | ![查看当前版本和手动检查更新](docs/screenshots/v1.1.1/updates.png) |
 
 </details>
 

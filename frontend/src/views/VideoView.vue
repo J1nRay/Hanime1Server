@@ -842,8 +842,10 @@ onBeforeUnmount(() => {
 
         <template v-else-if="detail">
           <!-- 播放器 -->
+          <ErrorState v-if="!streams.length" title="没有可用的播放源"
+            message="详情页未提供可识别的视频地址，请稍后重试。" @retry="load" />
           <VideoPlayer
-            v-if="resumeResolved"
+            v-else-if="resumeResolved"
             ref="playerRef"
             :streams="streams"
             :default-quality="detail.default_quality"

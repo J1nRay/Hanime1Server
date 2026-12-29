@@ -1,5 +1,9 @@
 # 更新记录
 
+## [1.1.1](https://github.com/J1nRay/Hanime1Server/releases/tag/v1.1.1)
+
+- 兼容上游延迟加载的播放地址和旧版地址，恢复在线播放与下载。未解析出片源时显示明确提示。
+
 ## [1.1.0](https://github.com/J1nRay/Hanime1Server/releases/tag/v1.1.0)
 
 - 快进和快退默认 5 秒，支持自定义步长。播放器适配可视高度并保留原比例，切集和倒计时保持全屏。Windows 桌面窗口跟随播放器进入全屏。

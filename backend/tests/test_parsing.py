@@ -160,6 +160,21 @@ def test_parse_detail():
     assert [v["video_id"] for v in detail["related_videos"]] == ["106001", "106002"]
 
 
+def test_detail_lazy_sources_and_legacy_fallback():
+    html = """
+    <video id="player">
+      <source data-src="https://cdn.example/a.mp4?a=1&amp;b=2" size="1080">
+      <source data-src=" " src="https://cdn.example/b.mp4" size="720p">
+      <source src="https://cdn.example/b.mp4" size="720">
+    </video>
+    """
+    detail = parsing.parse_detail(BeautifulSoup(html, "lxml"), "1")
+    assert detail["streams"] == [
+        {"quality": "1080p", "url": "https://cdn.example/a.mp4?a=1&b=2"},
+        {"quality": "720p", "url": "https://cdn.example/b.mp4"},
+    ]
+
+
 def test_parse_detail_returns_none_for_unknown_page():
     assert parsing.parse_detail(BeautifulSoup("<html><body><p>404</p></body></html>", "lxml"), "1") is None
 

@@ -467,7 +467,7 @@ def _extract_streams(player: Tag | None) -> list[dict[str, str]]:
     streams: list[dict[str, str]] = []
     seen_urls: set[str] = set()
     for source in player.find_all("source"):
-        src = (source.get("src") or "").strip()
+        src = (source.get("data-src") or "").strip() or (source.get("src") or "").strip()
         if not src or src in seen_urls:
             continue
         seen_urls.add(src)

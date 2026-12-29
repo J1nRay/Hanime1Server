@@ -613,6 +613,8 @@ export const EN_DICT: Record<string, string> = {
   "每日时间（服务器本地时间）": "Daily time (server local time)",
   "每次手动或定时执行都会记录结果、耗时与失败告警状态；删除任务不会删除历史，历史仅保留最近 500 条。失败时若已启用 Webhook 并勾选「计划失败告警」，会自动推送告警。": "Every manual or scheduled run records its result, duration and failure-alert status. Deleting a task keeps its history, and only the latest 500 runs are kept. Failures trigger an alert when Webhook is enabled and \"Schedule failure alert\" is selected.",
   "每次随机挑选下一部作品播放": "Pick a random next video to play",
+  "没有可用的播放源": "No playable video source",
+  "详情页未提供可识别的视频地址，请稍后重试。": "No recognizable video URL was found. Try again later.",
   "没有可用的清晰度": "No quality available",
   "没有找到符合条件的作品": "No videos matched your filters",
   "没有更多未看完的作品了": "No more unwatched videos left",

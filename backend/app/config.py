@@ -88,7 +88,7 @@ class Settings(BaseModel):
 
     # ---- 基础 ----
     app_name: str = "Hanime1Server"
-    app_version: str = "1.1.0"
+    app_version: str = "1.1.1"
     host: str = "0.0.0.0"
     port: int = 8000
     log_level: str = "INFO"
@@ -200,7 +200,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
 
     return Settings(
         app_name=_env("APP_NAME", "Hanime1Server"),
-        app_version=_env("APP_VERSION", "1.1.0"),
+        app_version=_env("APP_VERSION", "1.1.1"),
         host=_env("HOST", "0.0.0.0"),
         port=_env_int("PORT", 8000),
         log_level=_env("LOG_LEVEL", "INFO").upper(),
