@@ -63,6 +63,10 @@ git diff --check
 - 交付时列出已修复的问题、验证命令和结果、未验证项及升级影响。目录、命令或关键约定变化时同步更新本文件。
 
 
+## 互动手册
+
+`website/` 是独立的 GitHub Pages 静态站，导览正文来自 README 中的 `<!-- tour -->` 区段。使用 Node.js 22，在仓库根目录执行 `npm.cmd --prefix website ci` 和 `npm.cmd --prefix website test`，测试会构建网站并用本机 Chrome 检查文档互动、选座和导览。网站不连接应用服务，不要将真实观看数据或配置复制到构建产物。
+
 ## 安装包与版本更新
 
 - 客户端检查更新的入口为 `frontend/src/stores/updates.ts`、`App.vue` 与设置页 `#install`，验收用例在 `frontend/tests/updates.test.mjs`。更新源与正式仓库名称必须一致。手动请求不受自动开关限制，后台检查失败不得中断主界面。

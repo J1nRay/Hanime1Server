@@ -1,3 +1,5 @@
+<a href="https://j1nray.github.io/Hanime1Server/"><img src="website/assets/cover.svg" alt="进入像素电影院 · Hanime1Server 互动手册" width="100%"></a>
+
 # Hanime1Server
 
 自托管的视频浏览、播放与下载应用。Windows 和 Android 安装包均内置本地服务，也支持用 Python 或 Docker 部署。
@@ -7,6 +9,42 @@
 > [!IMPORTANT]
 > **网络要求**　如果当前网络无法直连上游站点，需要科学上网，或在 **系统设置 → 网络代理** 中开启「抓取与播放代理」，填写可用的代理地址并点击「保存并生效」。
 > 下载使用独立的代理设置。首页加载失败、搜索超时或出现 HTTP 502 时，请先查看[代理配置图解](#网络代理)。
+
+<p align="center"><strong><a href="https://j1nray.github.io/Hanime1Server/">像素电影院</a>　·　今晚放映《海岸线末班车》</strong><br><sub>选一个座位，点票面领取纪念票。进场后可以逛大厅、放映厅、放映室和天台。　<a href="#user-content-seat-0">重新选座</a></sub></p>
+
+<pre><span id="user-content-seat-0">&emsp;<a href="#user-content-seat-1"><img width="33.33%" align="top" alt="选择 A03" src="website/assets/chair-A03.svg"></a><a href="#user-content-seat-2"><img width="33.33%" align="top" alt="选择 B05" src="website/assets/chair-B05.svg"></a><a href="#user-content-seat-3"><img width="33.33%" align="top" alt="选择 C07" src="website/assets/chair-C07.svg"></a>&emsp;</span> <span id="user-content-seat-1">&emsp;<a href="https://j1nray.github.io/Hanime1Server/#seat-A03"><img width="100%" align="top" alt="领取 A03 纪念票" src="website/assets/ticket-A03.svg"></a>&emsp;</span> <span id="user-content-seat-2">&emsp;<a href="https://j1nray.github.io/Hanime1Server/#seat-B05"><img width="100%" align="top" alt="领取 B05 纪念票" src="website/assets/ticket-B05.svg"></a>&emsp;</span> <span id="user-content-seat-3">&emsp;<a href="https://j1nray.github.io/Hanime1Server/#seat-C07"><img width="100%" align="top" alt="领取 C07 纪念票" src="website/assets/ticket-C07.svg"></a>&emsp;</span></pre>
+
+<details>
+<summary>像素电影院 · 四站导览与操作提示</summary>
+
+<!-- tour -->
+### [01　售票大厅](https://j1nray.github.io/Hanime1Server/#scene-1)
+
+柜台上还亮着一盏小灯。检票员递来一张票，背面画着一条通向海边的铁路线。
+
+从首页挑选作品，也可以在顶栏搜索。点书签加入「稍后观看」，在「我的收藏库」里按最近加入的顺序连播。
+
+### [02　一号放映厅](https://j1nray.github.io/Hanime1Server/#scene-2)
+
+列车穿过落日下的跨海大桥。银幕上的光从第一排一直漫到最后一排。
+
+播放器里按 `U` 打开连播与队列，按 `N` 或 `P` 切集。按 `S` 打开字幕面板，可以载入本地字幕并调整样式。
+
+### [03　放映室](https://j1nray.github.io/Hanime1Server/#scene-3)
+
+门缝里漏出一束金色的光。老放映机还在转，窗外刚好能看见整块银幕。
+
+在桌面视频详情页点「手机遥控」。让手机和服务端连入同一可信网络，再扫码控制播放。二维码 120 秒内有效，只供一台手机领取。
+
+### [04　散场天台](https://j1nray.github.io/Hanime1Server/#scene-4)
+
+片尾字幕放完了。天台上，一只黑猫望着远处的灯火，等最后一班列车经过。
+
+下次打开首页，可以从「继续观看」接着播放。需要迁移资料库时，在「备份与迁移」导出 JSON，视频文件和下载队列不包含在内。
+
+<!-- /tour -->
+
+</details>
 
 ![Hanime1Server v1.0.0 首页，展示今日精选、继续观看和固定栏目（演示数据）](docs/screenshots/v1.0.0/home-dark.png)
 
@@ -513,3 +551,15 @@ cd backend
 ## 📄 许可证
 
 [MIT](LICENSE)
+
+## 像素电影院网站
+
+[互动手册](https://j1nray.github.io/Hanime1Server/) 的四段正文取自本页 `<!-- tour -->` 与 `<!-- /tour -->` 之间的内容。网站独立构建，使用 Node.js 22 在仓库根目录执行以下命令。
+
+```sh
+npm --prefix website ci
+npm --prefix website run build
+npm --prefix website test
+```
+
+浏览器打开 `website/dist/index.html` 体验网站，打开 `website/dist/readme.html` 测试文档互动。测试使用本机 Chrome。首次发布需在仓库的 Pages 设置中选择 GitHub Actions。此后向 `main` 推送 README、网站、文档截图或部署工作流的修改会自动构建并部署，也可手动运行 Hanime1Server Pages。

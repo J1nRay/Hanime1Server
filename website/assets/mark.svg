@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<style>@keyframes pulse{50%{opacity:.42}}@keyframes float{50%{transform:translateY(-6px)}}.spark{animation:pulse 2s ease-in-out infinite}.bob{animation:float 2.6s ease-in-out infinite}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<path fill="#ff7356" d="M1 6H31V13H28V19H31V26H1V19H4V13H1Z"/><path stroke="#311024" stroke-width="2" stroke-dasharray="3 2" d="M22 6V26"/><path transform="translate(13 16) scale(0.8)" d="M0 -10L2 -2L9 0L2 2L0 10L-2 2L-9 0L-2 -2Z" fill="#ffdf90"/>
+</svg>

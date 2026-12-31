@@ -1,0 +1,109 @@
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.75 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none;touch-action:manipulation}
+button{background:none;border:none;padding:0}
+a:focus-visible,button:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+h1,h2,p{margin:0;text-wrap:pretty}
+h1,h2{line-height:1.16}
+.bar,footer,.actions,nav,.brand,form{display:flex;align-items:center;gap:24px}
+.bar,footer{width:min(92%,1320px);margin:auto;font-size:14px;font-weight:bold}
+.bar{min-height:76px}
+.brand{gap:10px;margin-right:auto;font:900 21px/1 Arial,sans-serif;letter-spacing:-.8px}
+nav a:hover,footer a:hover{text-decoration:underline;text-underline-offset:6px}
+footer{justify-content:space-between;padding:30px 0;border-top:1px solid}
+dialog{width:min(94vw,720px);padding:24px;background:var(--bg);color:var(--fg);border:2px solid}
+dialog::backdrop{background:#070710d9}
+form{justify-content:space-between;margin-bottom:15px}
+form button{font:30px/1 Arial;width:36px;height:36px}
+dialog h2{font-size:22px}
+canvas{width:100%;max-height:58dvh;object-fit:contain;display:block;margin-bottom:20px}
+dialog .actions{justify-content:center}
+code{padding:2px 5px;background:#8882;font:bold .95em monospace}
+@media(max-width:720px){
+.bar{min-height:62px;gap:12px}
+.bar,.bar a,footer{font-size:12px}
+.bar .brand{font-size:16px;gap:6px}
+.bar img{width:26px;height:26px}
+nav a:not(:last-child){display:none}
+dialog{padding:14px}
+footer{gap:10px}
+}
+@media(max-width:375px){
+ .bar{gap:8px;white-space:nowrap}
+ .bar .brand{font-size:14px}
+ .bar .brand img{display:none}
+}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root{--bg:#100e21;--fg:#ffecc5;--accent:#ff765d;--gold:#ffd384;--line:#663548;--focus:#67eefa}
+body{background:linear-gradient(#090e22 28%,#210f21 60%,var(--bg))}
+header{border-bottom:1px solid #5b3742}
+.bar .brand{letter-spacing:0}
+.install{color:var(--gold);border:1px solid;padding:6px 15px}
+.install:hover{background:#463131}
+.front{height:min(49vw,820px);min-height:540px;background:linear-gradient(90deg,#090e22ae 0%,#090e2260 35%,transparent 53%),linear-gradient(0deg,#100e21 0%,transparent 14%),url(cinema.webp) 60% 45%/cover;position:relative;display:grid;align-items:center}
+.intro{width:min(90%,1320px);margin:0 auto;padding-bottom:4%}
+small{font:bold 15px/1.6 "Courier New","Microsoft YaHei",monospace;color:var(--gold);letter-spacing:3px}
+h1{font-size:clamp(58px,6vw,105px);letter-spacing:.02em;margin:14px 0 32px;font-family:SimHei,"Microsoft YaHei",sans-serif;color:#fff5cb;-webkit-text-stroke:.02em;text-shadow:0 .05em #e74535,0 .1em #8f233b,.04em .1em #67172c,0 0 25px #f2462966}
+.intro p{letter-spacing:5px;font-weight:700;font-size:15px;color:var(--accent)}
+h2{font-size:clamp(25px,2.3vw,36px);margin:12px 0}
+.intro h2{margin-left:-.55em;text-shadow:0 3px #090411}
+.buy,#save{display:inline-block;background:var(--accent);padding:11px 24px;color:#270d1a;font-size:17px;font-weight:900;box-shadow:0 5px 0 #9f2c3f,inset 0 2px #ffb58b;clip-path:polygon(0 5%,4px 5%,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 5%,100% 5%,100% 100%,0 100%)}
+.buy{margin-top:22px}
+.buy:hover,#save:hover{background:var(--gold)}
+.entrance{position:absolute;left:71.5%;bottom:11%;transform:translateX(-50%);font-size:14px;font-weight:bold;background:#180c20eb;border:1px solid var(--gold);padding:7px 17px;animation:glow 2.5s steps(5) infinite}
+@keyframes glow{50%{box-shadow:0 0 16px #ff8f2777;border-color:#ffb85b}}
+.box,#tour{width:min(92%,1170px);margin:auto}
+.box{isolation:isolate;position:relative;display:grid;grid-template-columns:35% 65%;align-items:center;margin-top:-2%;background:var(--bg);border-block:4px double #c68b56;padding:26px 2%;scroll-margin:24px}
+.box:before,.box:after{content:"";position:absolute;background:radial-gradient(circle,var(--gold) 2px,transparent 3px) left center/18px 9px repeat-x;left:0;right:0;height:9px}
+.box:before{top:6px}.box:after{bottom:6px}
+.box p{color:#dcb7b3}
+.chairs{display:flex;gap:9px}
+.chairs button{flex:1;min-width:0;border:1px solid #67404a;background:#130f27}
+.chairs img{display:block;width:100%}
+.chairs button:hover,.chairs button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 4px var(--gold);transform:translateY(-3px)}
+#tour{padding:36px 0;margin:40px auto 80px;scroll-margin:0}
+.rooms{margin:20px 0 24px;display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.rooms a{font-weight:bold;text-align:center;padding:11px 2px}
+.rooms a:hover,.rooms [aria-current]{border-bottom:3px solid var(--accent);background:#562335;border-radius:5px 5px 0 0}
+.rooms span{font:600 14px monospace;color:var(--gold);margin-right:12px}
+section:not([hidden]){display:grid;align-items:center;grid-template-columns:60% 1fr;gap:3%}
+.still{position:relative;background:url(inside.webp) left top/200% 200%;aspect-ratio:836/470;outline:1px solid #97545a;outline-offset:4px}
+#scene-2 .still{background-position:right top}
+#scene-3 .still{background-position:left bottom}
+#scene-4 .still{background-position:right bottom}
+.spot{position:absolute;left:75%;top:57%;transform:translate(-50%,-50%);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#200e20cf;border:2px solid;font:bold 24px Arial;animation:glow 2s infinite}
+#scene-2 .spot{left:48%;top:35%}
+#scene-4 .spot{left:36%;top:62%}
+.spot:hover{background:var(--accent);color:var(--bg)}
+.notes p{line-height:1.85}
+.tip{border-top:1px solid var(--line);margin:15px 0;padding-top:15px;font-size:15px;color:#d7bfc7}
+.next,#enter{color:var(--gold);font-weight:bold;padding:10px 0}
+.next:hover,#enter:hover{text-decoration:underline}
+footer{border-color:var(--line)}
+dialog{border:4px double var(--gold)}
+@media(max-width:880px){
+ .box{grid-template-columns:1fr;text-align:center;padding:30px 0}
+ .chairs{margin-top:18px}
+ section:not([hidden]){display:block}
+ .notes{margin-top:24px}
+ .rooms span{display:block;margin:0}
+ .rooms a{font-size:14px}
+}
+@media(max-width:720px){
+ .bar .install{padding:5px 8px}
+ .front{height:auto;min-height:0;text-align:center;background:linear-gradient(0deg,var(--bg) 39%,transparent 57%),url(cinema.webp) 93% top/auto 60% no-repeat}
+ .intro{padding:clamp(290px,72vw,415px) 0 50px}
+ h1{font-size:min(14.5vw,76px);margin:5px 0 18px}
+ .intro p{display:inline;font-size:13px;letter-spacing:1px}
+ .intro h2{display:inline;font-size:19px;margin-left:0}
+ .buy{display:block;width:fit-content;margin:22px auto 0}
+ small{font-size:13px;letter-spacing:2px}
+ .entrance{left:56%;top:33%;bottom:auto;font-size:12px}
+ .chairs{gap:4px}
+ .box p{font-size:14px}
+ .notes{margin:24px 2px 0}
+ .rooms a{font-size:13px}
+ #tour{margin:10px auto 30px}
+}
+@media(max-width:360px){.bar{gap:8px}.bar .brand{font-size:14px}.bar .install{padding:4px}}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="210" viewBox="0 0 900 210">
+<style>@keyframes pulse{50%{opacity:.42}}@keyframes float{50%{transform:translateY(-6px)}}.spark{animation:pulse 2s ease-in-out infinite}.bob{animation:float 2.6s ease-in-out infinite}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<rect x="0" y="0" width="900" height="210" fill="#130f27" /><rect x="16" y="16" width="868" height="178" fill="#ffefd6" /><rect x="26" y="26" width="848" height="158" fill="none" stroke="#952332" stroke-width="3"/><path d="M590 16V194" stroke="#952332" stroke-width="4" stroke-dasharray="8 5"/><circle cx="16" cy="105" r="19" fill="#130f27"/><circle cx="884" cy="105" r="19" fill="#130f27"/><text x="66" y="74" text-anchor="start" font-size="23" font-weight="900" font-family="Microsoft YaHei,PingFang SC,sans-serif" fill="#992337" >PIXEL CINEMA    /    1 号厅   •   20:30</text>
+<text x="63" y="147" text-anchor="start" font-size="52" font-weight="900" font-family="Microsoft YaHei,PingFang SC,sans-serif" fill="#130f27" >海岸线末班车</text>
+<text x="727" y="103" text-anchor="middle" font-size="70" font-weight="900" font-family="Microsoft YaHei,PingFang SC,sans-serif" fill="#982239" >B05</text>
+<text x="726" y="154" text-anchor="middle" font-size="27" font-weight="900" font-family="Microsoft YaHei,PingFang SC,sans-serif" fill="#130f27" >领取纪念票  →</text>
+
+</svg>
